@@ -30,11 +30,13 @@ const SHAPES = {
   tee: () => '0 g -5 -3 10 6 re f', layup: () => '0 G 1.4 w [3 2] 0 d -12 0 m 12 0 l S', bend: () => '',
   target: () => `.7 .08 .1 RG 1.4 w ${oval(0, 0, 4, 4)} S -6 0 m 6 0 l S 0 -6 m 0 6 l S`,
 };
+const FILL = { fairway: '.66 .81 .61 rg .5 .66 .45 RG .4 w', water: '.51 .72 .88 rg .11 .3 .47 RG .5 w', bunker: '.95 .87 .68 rg .42 .33 .13 RG .5 w', green: '.31 .62 .34 rg 0 G .5 w', tee: '0 g 0 G .3 w' };
+const outline = i => `${FILL[i.type] ?? FILL.fairway} ${i.pts.map((p, k) => `${f(p[0])} ${f(p[1])} ${k ? 'l' : 'm'}`).join(' ')} h B${i.type === 'green' ? ' 1 g 0 2 m 0 -5 l 4 -3.5 l 0 -2 l B' : ''}`;
 function sketch(items, x, top) {
   const out = [`q 1.08 0 0 -1.08 ${f(x)} ${f(top)} cm .87 .91 .86 rg .6 G .8 w 0 0 100 160 re B 0 0 100 160 re W n`];
   const at = t => items.find(i => i.type === t), pts = [at('tee'), ...items.filter(i => i.type === 'bend').sort((a, b) => b.y - a.y), at('green')].filter(Boolean);
-  if (pts.length > 1) out.push(`.66 .81 .61 RG 24 w 1 J 1 j ${pts.map((p, i) => `${p.x} ${p.y} ${i ? 'l' : 'm'}`).join(' ')} S 0 J`);
-  for (const type of Object.keys(SHAPES)) for (const i of items.filter(k => k.type === type)) { const r = i.r * Math.PI / 180, c = Math.cos(r) * i.s, s = Math.sin(r) * i.s; out.push(`q ${c.toFixed(4)} ${s.toFixed(4)} ${(-s).toFixed(4)} ${c.toFixed(4)} ${i.x} ${i.y} cm ${SHAPES[type]()} Q`); }
+  if (pts.length > 1 && !items.some(i => i.type === 'fairway')) out.push(`.66 .81 .61 RG 24 w 1 J 1 j ${pts.map((p, i) => `${p.x} ${p.y} ${i ? 'l' : 'm'}`).join(' ')} S 0 J`);
+  for (const type of ['fairway', ...Object.keys(SHAPES)]) for (const i of items.filter(k => k.type === type)) { const r = i.r * Math.PI / 180, c = Math.cos(r) * i.s, s = Math.sin(r) * i.s; out.push(`q ${c.toFixed(4)} ${s.toFixed(4)} ${(-s).toFixed(4)} ${c.toFixed(4)} ${i.x} ${i.y} cm ${i.pts ? outline(i) : SHAPES[type]()} Q`); }
   for (const i of items.filter(k => k.label)) { const w = width(i.label, 6, true), tx = i.x > 60 ? i.x - 13 - w : i.x + 13; out.push(`BT 0 g /F2 6 Tf 1 0 0 -1 ${f(Math.min(98 - w, Math.max(2, tx)))} ${f(i.y + 2)} Tm (${enc(i.label)}) Tj ET`); }
   return out.concat('Q').join('\n');
 }
@@ -57,7 +59,7 @@ function holeCard(x, i, tee) {
 export function pocketPdf(data) {
   const s = data.settings, tee = data.tees.find(t => t.id === s.tee), top = H - PAD;
   const front = [txt(PAD, top - 16, 16, 'Valley Hill Strategy Book', true), txt(PAD, top - 36, 11, `${s.nines.map(nineName).join(' + ')}, ${tee.name}`)];
-  wrap('Written before the round. Sketches are not to scale and show no green slopes. Confirm the event’s policy on written notes before play.', 10, W - 2 * PAD).forEach((l, i) => front.push(txt(PAD, top - 60 - i * 13, 10, l)));
+  wrap('Written before the round. Sketches are not to scale and show no green slopes. Confirm the event’s policy on written notes before play.' + (data.holes.some(x => x.diagram.some(i => i.pts)) ? ' Hole shapes: map data © OpenStreetMap contributors.' : ''), 10, W - 2 * PAD).forEach((l, i) => front.push(txt(PAD, top - 60 - i * 13, 10, l)));
   const clubs = data.clubs.filter(c => c.active && c.id !== 'pt').slice(0, 22), cols = [0, 130, 175, 220].map(n => PAD + n), step = Math.min(17, 320 / Math.max(1, clubs.length));
   const bag = [txt(PAD, top - 16, 16, 'My clubs', true), ...['Club', 'Carry', 'Total', 'Miss'].map((t, i) => txt(cols[i], top - 36, 9, t, true))];
   clubs.forEach((c, i) => { const y = top - 36 - (i + 1) * step; [c.name, c.carry ?? '____', c.total ?? '____', c.miss || '____'].forEach((v, k) => bag.push(txt(cols[k], y, Math.min(10, step - 2), v))); bag.push(rule(PAD, W - PAD, y - 4)); });

@@ -3,10 +3,12 @@ import { uid } from './model.js';
 import { h, ask } from './ui.js';
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, a = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); e.append(...kids); return e; };
-export const TYPE_NAMES = { tee: 'Tee', green: 'Green', bend: 'Fairway point', bunker: 'Bunker', water: 'Water', trees: 'Trees', target: 'Target', layup: 'Layup' };
+export const TYPE_NAMES = { tee: 'Tee', green: 'Green', bend: 'Fairway point', bunker: 'Bunker', water: 'Water', trees: 'Trees', target: 'Target', layup: 'Layup', fairway: 'Fairway' };
 export const starter = () => [{ type: 'tee', x: 50, y: 148 }, { type: 'bend', x: 50, y: 85 }, { type: 'green', x: 50, y: 20 }].map(i => ({ id: uid(), s: 1, r: 0, label: '', ...i }));
 
+export const outlined = items => items.some(i => i.pts);
 function shape(i) {
+  if (i.pts) return [s('path', { d: `M${i.pts.map(p => p.join(' ')).join('L')}Z`, class: i.type === 'fairway' ? 'd-turf' : `d-${i.type}` }), ...(i.type === 'green' ? [s('path', { d: 'M0 2V-5L4 -3.5L0 -2', class: 'd-flag' })] : [])];
   switch (i.type) {
     case 'tee': return [s('rect', { x: -5, y: -3, width: 10, height: 6, rx: 1, class: 'd-tee' })];
     case 'green': return [s('ellipse', { rx: 11, ry: 9, class: 'd-green' }), s('path', { d: 'M0 3V-7L5 -5L0 -3', class: 'd-flag' })];
@@ -22,8 +24,8 @@ export function draw(items, { selected, editing } = {}) {
   const svg = s('svg', { viewBox: '0 0 100 160', class: 'diagram', role: 'img', 'aria-label': 'Hole sketch, not to scale' });
   const tee = items.find(i => i.type === 'tee'), green = items.find(i => i.type === 'green');
   const pts = [tee, ...items.filter(i => i.type === 'bend').sort((a, b) => b.y - a.y), green].filter(Boolean);
-  if (pts.length > 1) svg.append(s('polyline', { points: pts.map(p => `${p.x},${p.y}`).join(' '), class: 'd-fairway' }));
-  const order = ['water', 'trees', 'bunker', 'green', 'tee', 'layup', 'bend', 'target'];
+  if (pts.length > 1 && !items.some(i => i.type === 'fairway')) svg.append(s('polyline', { points: pts.map(p => `${p.x},${p.y}`).join(' '), class: 'd-fairway' }));
+  const order = ['fairway', 'water', 'trees', 'bunker', 'green', 'tee', 'layup', 'bend', 'target'];
   for (const i of [...items].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type))) {
     if (i.type === 'bend' && !editing) continue;
     const g = s('g', { transform: `translate(${i.x} ${i.y})`, 'data-id': i.id });
@@ -61,7 +63,7 @@ export function editor(hole, save) {
           h('button', { onclick: () => change(() => { it.r = (it.r + 30) % 360; }) }, 'Turn'), h('button', { class: 'danger', onclick: () => change(() => { items = items.filter(i => i !== it); sel = null; }) }, 'Remove')),
         h('label', { class: 'field' }, h('span', { class: 'label' }, 'Label'), label))
       : h('p', { class: 'hint' }, 'Drag a shape to move it. Tap it to resize, turn, label or remove it.'),
-      h('h2', {}, 'Add'), h('div', { class: 'chips' }, Object.entries(TYPE_NAMES).filter(([t]) => !['tee', 'green'].includes(t) || !items.some(i => i.type === t)).map(([t, n]) => h('button', { class: 'chip', onclick: () => add(t) }, n))),
+      h('h2', {}, 'Add'), h('div', { class: 'chips' }, Object.entries(TYPE_NAMES).filter(([t]) => t !== 'fairway' && !(t === 'bend' && items.some(i => i.type === 'fairway')) && (!['tee', 'green'].includes(t) || !items.some(i => i.type === t))).map(([t, n]) => h('button', { class: 'chip', onclick: () => add(t) }, n))),
       h('div', { class: 'row' }, h('button', { disabled: !undo.length, onclick: () => { items = undo.pop(); sel = null; commit(); paint(); } }, 'Undo'),
         h('button', { onclick: async () => { if (await ask({ title: 'Clear this sketch?', body: 'You can still tap Undo while this page is open.', yes: 'Clear', danger: true })) { undo.push(structuredClone(items)); items = []; sel = null; commit(); paint(); } } }, 'Clear')));
   }

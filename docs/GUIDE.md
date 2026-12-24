@@ -7,7 +7,7 @@
 **Before a round**
 1. On Book, choose two nines and a tee.
 2. Tap a hole, then Edit plan. Fill in the tee club, target, preferred miss, places to avoid, layup number and carries.
-3. Tap Draw sketch to place the tee, fairway, green, hazards and targets.
+3. If your setup file has no hole shape, tap Draw sketch to place the tee, fairway, green, hazards and targets.
 
 **Start a round**
 - **Tournament** shows only the plan you saved. Editing, scores and review stay closed until you tap End round. Confirm the event's phone policy first. Turn off green notes if the event bans them.

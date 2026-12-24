@@ -14,7 +14,7 @@ export const PLAN_FIELDS = [
   ['teeClub', 'Tee club'], ['target', 'Target'], ['preferredMiss', 'Preferred miss'],
   ['avoid', 'Avoid'], ['layup', 'Layup number'], ['greenNotes', 'Green notes'],
 ];
-export const DIAGRAM_TYPES = ['tee', 'green', 'bend', 'bunker', 'water', 'trees', 'target', 'layup'];
+export const DIAGRAM_TYPES = ['tee', 'green', 'bend', 'bunker', 'water', 'trees', 'target', 'layup', 'fairway'];
 
 const CLUBS = [['dr', 'Driver', 'Dr'], ['3w', '3 Wood', '3W'], ['5w', '5 Wood', '5W'], ['4h', '4 Hybrid', '4H'],
   ['5i', '5 Iron', '5i'], ['6i', '6 Iron', '6i'], ['7i', '7 Iron', '7i'], ['8i', '8 Iron', '8i'], ['9i', '9 Iron', '9i'],
@@ -90,6 +90,8 @@ export function cleanHole(h) {
       id: id(d?.id, `${w} diagram item`), type: DIAGRAM_TYPES.includes(d.type) ? d.type : fail(`${w} diagram has an unknown item.`),
       x: num(d.x, 0, 100, `${w} diagram`) ?? 50, y: num(d.y, 0, 160, `${w} diagram`) ?? 80, s: num(d.s, 0.3, 5, `${w} diagram size`) ?? 1,
       r: num(d.r, -360, 360, `${w} diagram angle`) ?? 0, label: str(d.label, `${w} diagram label`, 60),
+      // Optional real outline, as points around x and y. Without it the app draws its generic shape.
+      ...(d.pts == null ? {} : { pts: arr(d.pts, `${w} diagram outline`).map(p => arr(p, `${w} diagram outline`).length === 2 ? p.map(v => num(v, -200, 200, `${w} diagram outline`) ?? fail(`${w} diagram outline is damaged.`)) : fail(`${w} diagram outline is damaged.`)) }),
     })),
   };
 }

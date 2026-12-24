@@ -2,7 +2,7 @@
 import { NINES, PLAN_FIELDS, MISSES, nineName, playingHoles, blankClub, uid, toPar } from './model.js';
 import { h, needs, field, ask, toast, shareFile } from './ui.js';
 import { pocketPdf } from './pdf.js';
-import { draw, editor, starter } from './diagram.js';
+import { draw, editor, starter, outlined } from './diagram.js';
 
 export function homeView(app) {
   const { data } = app, s = data.settings;
@@ -32,7 +32,7 @@ export function holeView(app, id) {
     h('div', { class: 'row' }, h('a', { class: 'button primary', href: `#/edit/${id}` }, 'Edit plan'), h('a', { class: 'button', href: `#/sketch/${id}` }, x.diagram.length ? 'Edit sketch' : 'Draw sketch')),
     h('dl', { class: 'plan' }, PLAN_FIELDS.map(([k, n]) => h('div', {}, h('dt', {}, n), h('dd', {}, needs(x.plan[k]), k === 'teeClub' && club && h('span', { class: 'muted' }, club.carry !== null ? ` carries ${club.carry}` : club.total !== null ? ` ${club.total} total, carry needs entry` : '')))),
       h('div', {}, h('dt', {}, 'Carries'), h('dd', {}, carries.length ? carries.map(c => h('div', { class: 'split' }, h('span', {}, c.label), h('strong', {}, needs(c.yards, ' yds')))) : needs(null)))),
-    x.diagram.length ? h('figure', {}, draw(x.diagram), h('figcaption', {}, 'My sketch. Not to scale.')) : h('p', { class: 'muted' }, 'Hole sketch: ', needs(null)),
+    x.diagram.length ? h('figure', {}, draw(x.diagram), h('figcaption', {}, outlined(x.diagram) ? 'Map data © OpenStreetMap contributors. Do not measure from it.' : 'My sketch. Not to scale.')) : h('p', { class: 'muted' }, 'Hole sketch: ', needs(null)),
     past && h('p', { class: 'muted' }, `Played ${past.times} ${past.times === 1 ? 'time' : 'times'}${past.avgOver !== null ? `, average ${toPar(+past.avgOver.toFixed(1))}` : ''}.`),
     h('div', { class: 'row' }, link(i - 1, 'Previous'), link(i + 1, 'Next hole')));
 }

@@ -23,7 +23,9 @@ export function applySetup(data, setup) {
     if (c.handicap !== null) mine.handicap = c.handicap;
     Object.assign(mine.yards, c.yards);
     for (const k of Object.keys(c.plan)) if (c.plan[k].length && !mine.plan[k].length) mine.plan[k] = c.plan[k];
-    if (c.diagram.length && !mine.diagram.length) mine.diagram = c.diagram;
+    // `replaces` names an earlier draft sketch. Only an untouched draft is replaced; an edited sketch stays.
+    const untouched = h.replaces && JSON.stringify(mine.diagram) === JSON.stringify(cleanHole({ ...h, diagram: h.replaces }).diagram);
+    if (c.diagram.length && (!mine.diagram.length || untouched)) mine.diagram = c.diagram;
   }
   if (setup.clubs) {
     const incoming = setup.clubs.map(cleanClub), ids = new Set(incoming.map(c => c.id));

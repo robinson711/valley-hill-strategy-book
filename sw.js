@@ -1,5 +1,5 @@
 // Serves the whole app from the phone, so it opens with no signal. VERSION is set by tools/stamp.mjs.
-const VERSION = 'a971695912';
+const VERSION = 'a981e736d6';
 const PREFIX = 'vhsb-', CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/analysis.js', 'js/app.js', 'js/book.js', 'js/db.js', 'js/diagram.js', 'js/io.js', 'js/log.js', 'js/model.js', 'js/pdf.js', 'js/play.js', 'js/more.js', 'js/review.js', 'js/round.js', 'js/ui.js'];

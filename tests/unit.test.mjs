@@ -60,3 +60,11 @@ test('dates, 12-hour time and backup reminder', () => {
   const d = blankData(new Date('2026-01-01')); assert.equal(backupDue(d, new Date('2026-01-30')), false); assert.equal(backupDue(d, new Date('2026-01-31')), true); d.settings.lastBackupAt = '2026-01-31T00:00:00.000Z'; assert.equal(backupDue(d, new Date('2026-02-20')), false);
   assert.deepEqual(cleanData(d), d);
 });
+
+test('real outlines are kept, checked, and replace only an untouched draft', () => {
+  const draft = [{ id: 'd', type: 'green', x: 50, y: 50, s: 2, r: 0, label: '' }], real = [{ id: 'f', type: 'fairway', x: 50, y: 80, s: 1, r: 0, label: '', pts: [[-5, 60], [5, 60], [0, -60]] }];
+  const hole = (diagram, more = {}) => ({ holes: [{ nine: 'lakeside', number: 1, diagram, ...more }] }), at = d => d.holes.find(h => h.id === 'lakeside-1');
+  const old = applySetup(blankData(), hole(draft)); assert.deepEqual(at(applySetup(old, hole(real, { replaces: draft }))).diagram, real);
+  at(old).diagram[0].x = 40; assert.equal(at(applySetup(old, hole(real, { replaces: draft }))).diagram[0].x, 40);
+  for (const pts of [[[1]], [['a', 2]], [[null, 2]], [[999, 2]], 'x']) assert.throws(() => applySetup(blankData(), hole([{ ...real[0], pts }])), /outline/);
+});
