@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blankData, newRound, cleanData, playingHoles, backupDue, isoDate, toPar, showTime } from '../js/model.js';
 import { byHole, overview, suggestions, roundSummary, missesByClub } from '../js/analysis.js';
+import { applyCourse, COURSE_VERSION } from '../js/course.js';
 import { exportJson, parseJson, applySetup, exportCsv, csvTemplate, parseCsv, parseCsvRows } from '../js/io.js';
 
 function sample(rounds = 1, edit = () => {}) {
@@ -67,4 +68,11 @@ test('real outlines are kept, checked, and replace only an untouched draft', () 
   const old = applySetup(blankData(), hole(draft)); assert.deepEqual(at(applySetup(old, hole(real, { replaces: draft }))).diagram, real);
   at(old).diagram[0].x = 40; assert.equal(at(applySetup(old, hole(real, { replaces: draft }))).diagram[0].x, 40);
   for (const pts of [[[1]], [['a', 2]], [[null, 2]], [[999, 2]], 'x']) assert.throws(() => applySetup(blankData(), hole([{ ...real[0], pts }])), /outline/);
+});
+
+test('built-in course fills blanks once and leaves the player\'s own work alone', () => {
+  const d = blankData(); d.holes[0].par = 5; d.holes[1].diagram = [{ id: 'mine', type: 'green', x: 50, y: 50, s: 1, r: 0, label: '' }]; assert.equal(applyCourse(d), true);
+  assert.equal(d.holes[0].par, 5); assert.equal(d.holes[1].diagram.length, 1); assert.ok(d.holes.slice(2).every(h => h.par && h.diagram.length)); assert.equal(d.settings.course, COURSE_VERSION); assert.deepEqual(cleanData(structuredClone(d)), d);
+  d.holes[2].diagram = []; assert.equal(applyCourse(d), false); assert.equal(d.holes[2].diagram.length, 0, 'a cleared sketch stays cleared');
+  assert.ok(d.clubs.every(c => c.carry === null && c.total === null && !c.note)); assert.ok(d.holes.every(h => !h.plan.greenNotes)); assert.equal(d.settings.index, null);
 });

@@ -33,7 +33,7 @@ export function blankData(now = new Date()) {
     rounds: [],
     decisions: [],
     draft: null,
-    settings: { nines: ['hillside', 'valleyside'], tee: 'tee1', index: null, goals: [], firstUseAt: now.toISOString(), lastBackupAt: null },
+    settings: { nines: ['hillside', 'valleyside'], tee: 'tee1', index: null, goals: [], firstUseAt: now.toISOString(), lastBackupAt: null, course: 0 },
   };
 }
 
@@ -134,7 +134,7 @@ export function cleanData(d) {
     decisions: unique(arr(d.decisions ?? [], 'Plan changes').map(cleanDecision), 'Plan changes'),
     draft: d.draft ? cleanRound(d.draft) : null,
     settings: { nines: nines2(s.nines, 'The chosen nines'), tee: tees.some(t => t.id === s.tee) ? s.tee : tees[0].id, index: num(s.index, -10, 54, 'Handicap index'),
-      goals: arr(s.goals ?? [], 'Goals').map(g => num(g, -10, 54, 'A goal')), firstUseAt: when(s.firstUseAt, 'First use'), lastBackupAt: when(s.lastBackupAt, 'Last backup') },
+      goals: arr(s.goals ?? [], 'Goals').map(g => num(g, -10, 54, 'A goal')), firstUseAt: when(s.firstUseAt, 'First use'), lastBackupAt: when(s.lastBackupAt, 'Last backup'), course: int(s.course, 0, 100000, 'Course version') ?? 0 },
   };
 }
 

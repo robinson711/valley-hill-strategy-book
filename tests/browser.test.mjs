@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('../', import.meta.url)), tmp = mkdtempSync(j
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-let server, chrome, ws, base = process.env.BASE_URL, n = 0, taps = 0; const calls = new Map(), errors = [], choosers = [];
+let swap = null, server, chrome, ws, base = process.env.BASE_URL, n = 0, taps = 0; const calls = new Map(), errors = [], choosers = [];
 const send = (method, params = {}, sessionId = send.sid) => new Promise((ok, no) => { const id = ++n; calls.set(id, { ok, no, method }); ws.send(JSON.stringify({ id, method, params, sessionId: sessionId ?? undefined })); });
 const js = async expression => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
 const until = async (expr, what = expr) => { for (let i = 0; i < 100; i++) { try { if (await js(expr)) return; } catch { /* page is changing */ } await wait(50); } throw new Error('Timed out: ' + what + '\n' + await js('document.body.innerText.slice(0,600)')); };
@@ -28,7 +28,7 @@ const reload = async () => { await send('Page.reload'); await wait(200); await u
 before(async () => {
   assert.ok(existsSync(CHROME), 'Chrome is needed for these tests. Set CHROME to its path.');
   if (!base) {
-    server = http.createServer((q, r) => { const p = join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/^\/app\//, '').replace(/^$/, 'index.html')); if (!existsSync(p)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'text/plain' }).end(readFileSync(p)); });
+    server = http.createServer((q, r) => { const p = join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/^\/app\//, '').replace(/^$/, 'index.html')); if (!existsSync(p)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'text/plain' }).end(swap && p.endsWith('/sw.js') ? readFileSync(p, 'utf8').replace(/VERSION = '.*'/, `VERSION = '${swap}'`) : readFileSync(p)); });
     await new Promise(r => server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${server.address().port}/app/`;
   }
   const profile = join(tmp, 'profile'); chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
@@ -47,6 +47,7 @@ const pars = { hillside: [4, 4, 3, 5, 4, 4, 3, 5, 4], valleyside: [4, 3, 5, 4, 4
 const setup = { app: 'valley-hill-strategy-book', schema: 1, kind: 'setup', data: { holes: Object.entries(pars).flatMap(([nine, ps]) => ps.map((par, i) => ({ nine, number: i + 1, par, plan: i === 0 ? { teeClub: 'Driver', target: 'Left edge of the far bunker', preferredMiss: 'Right rough', avoid: 'Water left', layup: '100 yards', greenNotes: 'Stay below the hole. Bunkers short left and right.', carries: [{ label: 'Front bunker', yards: 215 }] } : {} }))) } };
 let entered, backupFile;
 test('27 holes show, with missing data labeled', async () => { assert.equal(await js(`document.querySelectorAll('.holes li').length`), 27); assert.match(await text(), /needs entry/); assert.match(await text(), /27 of 27 holes still need/); });
+test('pars and hole shapes are there without importing anything', async () => { const d = await stored(); assert.equal(d.holes.reduce((a, h) => a + h.par, 0), 107); assert.ok(d.holes.every(h => h.diagram.some(i => i.type === 'fairway' && i.pts))); });
 test('setup file imports', async () => { const f = join(tmp, 'in-setup.json'); writeFileSync(f, JSON.stringify(setup)); await go('#/more'); await upload('Import file', f); await click('Import', `document.querySelector('dialog')`); await until(`document.getElementById('toast').textContent === 'Import complete.'`); assert.equal((await stored()).holes[0].plan.target, 'Left edge of the far bunker'); });
 test('a full 18-hole round can be entered', async () => {
   await go('#/log'); await click('Enter a round'); await click('Start with hole 1'); taps = 0;
@@ -69,7 +70,7 @@ test('round exports, deletes and restores without loss', async () => {
 });
 test('a bad file changes nothing', async () => { const f = join(tmp, 'bad.json'), b = await stored(); writeFileSync(f, readFileSync(backupFile, 'utf8').slice(0, 900)); await go('#/more'); await upload('Import file', f); assert.match(await js(`document.querySelector('dialog').innerText`), /Nothing was imported/); await click('OK', `document.querySelector('dialog')`); assert.deepEqual(await stored(), b); });
 test('sketch items can be added, dragged and undone', async () => {
-  await go('#/sketch/hillside-1'); await click('Start sketch'); await click('Bunker'); await click('Water'); await wait(50);
+  await go('#/sketch/hillside-1'); await click('Clear'); await click('Clear', `document.querySelector('dialog')`); await wait(300); await go('#/hole/hillside-1'); await go('#/sketch/hillside-1'); await click('Start sketch'); await click('Bunker'); await click('Water'); await wait(50);
   const box = await js(`(() => { const r = document.querySelector('.editor svg').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()`), at = (x, y) => ({ x: box[0] + x / 100 * box[2], y: box[1] + y / 160 * box[3] });
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...at(50, 80) }); await send('Input.dispatchMouseEvent', { type: 'mouseMoved', button: 'left', buttons: 1, ...at(30, 60) }); await send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...at(30, 60) }); await wait(300);
   const items = (await stored()).holes[0].diagram; assert.equal(items.length, 5); assert.ok(items.some(i => Math.abs(i.x - 30) < 3 && Math.abs(i.y - 60) < 3), 'moved'); await shot('sketch'); await click('Undo'); await wait(300); assert.ok(!(await stored()).holes[0].diagram.some(i => Math.abs(i.x - 30) < 3 && Math.abs(i.y - 60) < 3)); await go('#/hole/hillside-1'); await shot('hole');
@@ -94,6 +95,11 @@ test('pocket version makes a five-page PDF, and long plans are never cut silentl
   await go('#/print'); const file = await download('Create PDF', '.pdf'), pdf = readFileSync(file).toString('latin1'); if (shots) writeFileSync(join(shots, 'pocket.pdf'), readFileSync(file));
   assert.equal((pdf.match(/\/Type \/Page /g) ?? []).length, 5); assert.match(pdf, /\(Left edge of the far bunker\)/); assert.doesNotMatch(pdf, /NaN|undefined|More in the app/);
   const long = await js(`Promise.all([import(document.querySelector('script').src.replace('app.js', 'pdf.js')), import(document.querySelector('script').src.replace('app.js', 'model.js'))]).then(([p, m]) => { const d = m.blankData(); for (const k of ['target', 'avoid', 'greenNotes']) d.holes[0].plan[k] = 'long words here '.repeat(125); return new TextDecoder('latin1').decode(p.pocketPdf(d)).includes('More in the app'); })`); assert.equal(long, true);
+});
+test('a new version installs itself, but waits while a hole is being edited', { skip: !!process.env.BASE_URL }, async () => {
+  await go('#/'); await until(`!!navigator.serviceWorker.controller`); await go('#/edit/hillside-3'); await js(`window.oldPage = true`); swap = 'next-one';
+  await js(`navigator.serviceWorker.getRegistration().then(r => r.update())`); await until(`caches.keys().then(k => k.length === 1 && k[0] === 'vhsb-next-one')`, 'new version active'); await wait(300); assert.equal(await js(`window.oldPage`), true, 'no reload while editing');
+  await go('#/'); await until(`!window.oldPage && document.body?.dataset.ready === 'yes'`, 'reloaded into the new version'); assert.equal((await stored()).rounds.length, 1);
 });
 test('app opens and saves with no network', async () => {
   await go('#/'); await until(`navigator.serviceWorker.ready.then(r => !!r.active && !!navigator.serviceWorker.controller)`, 'offline copy ready');

@@ -2,12 +2,12 @@
 
 **Install.** Open the link in Safari on your iPhone. Tap Share, then Add to Home Screen, then Add. Open it once from the Home Screen while online. After that it works in airplane mode.
 
-**Load your setup.** Do this in the Home Screen app, because Safari keeps separate data. Tap More, Import file, and choose your setup file.
+**Load your clubs and notes.** Pars and hole shapes are already in the app, and updates install themselves. Do this in the Home Screen app, because Safari keeps separate data. Tap More, Import file, and choose your setup file.
 
 **Before a round**
 1. On Book, choose two nines and a tee.
 2. Tap a hole, then Edit plan. Fill in the tee club, target, preferred miss, places to avoid, layup number and carries.
-3. If your setup file has no hole shape, tap Draw sketch to place the tee, fairway, green, hazards and targets.
+3. Tap Edit sketch to move, label or add to the hole's shapes.
 
 **Start a round**
 - **Tournament** shows only the plan you saved. Editing, scores and review stay closed until you tap End round. Confirm the event's phone policy first. Turn off green notes if the event bans them.

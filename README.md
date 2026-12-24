@@ -10,3 +10,5 @@ A personal, offline golf strategy book for the iPhone Home Screen. Plain HTML, C
 - Test the live site: `BASE_URL=https://robinson711.github.io/valley-hill-strategy-book/ npm test`
 
 Not affiliated with Valley Hill Country Club.
+
+Hole shapes: map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License.
