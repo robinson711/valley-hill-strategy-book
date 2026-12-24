@@ -1,0 +1,9 @@
+{
+  "name": "valley-hill-strategy-book",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "stamp": "node tools/stamp.mjs",
+    "test": "node --test tests/unit.test.mjs tests/repo.test.mjs tests/browser.test.mjs"
+  }
+}

@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { version } from '../tools/stamp.mjs';
+const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8'), js = readdirSync(new URL('js/', root));
+test('offline copy lists every app file and carries the current stamp', () => { const sw = read('sw.js'); for (const f of js) assert.ok(sw.includes(`'js/${f}'`), f); assert.ok(sw.includes(`'${version()}'`), 'Run npm run stamp'); });
+test('no location, compass, motion, network or tracking code', () => { for (const f of js) assert.doesNotMatch(read(`js/${f}`), /geolocation|DeviceOrientation|DeviceMotion|Magnetometer|watchPosition|\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|https?:\/\/(?!www\.w3\.org)/i, f); });
+test('tournament mode cannot reach analysis, club data or score entry', () => { const src = read('js/round.js'); assert.deepEqual([...src.matchAll(/from '(.+?)'/g)].map(m => m[1]).sort(), ['./diagram.js', './model.js', './ui.js']); assert.doesNotMatch(src, /data\.clubs|data\.rounds|suggest/); });
+test('no personal files are tracked', () => { const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: root, encoding: 'utf8' }).trim().split('\n'); assert.deepEqual(files.filter(f => /\.(csv|jpe?g|heic|pdf)$|backup.*json|setup.*json|private/i.test(f)), []); });

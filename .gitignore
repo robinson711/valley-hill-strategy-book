@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+# Personal data never belongs in this public repository
+private/
+*.csv
+*.jpg
+*.jpeg
+*.heic
+*.pdf
+*setup*.json
+*backup*.json
