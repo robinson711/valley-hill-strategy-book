@@ -1,6 +1,7 @@
 // Course list, hole pages, hole editing, clubs and the printable version.
 import { NINES, PLAN_FIELDS, MISSES, nineName, playingHoles, blankClub, uid, toPar } from './model.js';
-import { h, needs, field, ask, toast } from './ui.js';
+import { h, needs, field, ask, toast, shareFile } from './ui.js';
+import { pocketPdf } from './pdf.js';
 import { draw, editor, starter } from './diagram.js';
 
 export function homeView(app) {
@@ -89,11 +90,8 @@ export function clubsView(app) {
     out.length > 0 && [h('h2', {}, 'Not in the bag'), out.map(card)]);
 }
 export function printView(app) {
-  const { data } = app, s = data.settings, tee = data.tees.find(t => t.id === s.tee);
-  const cards = [h('article', { class: 'p-card' }, h('h2', {}, 'Valley Hill Strategy Book'), h('p', {}, `${s.nines.map(nineName).join(' + ')}, ${tee.name}`), h('p', {}, 'Written before the round. Sketches are not to scale and show no green slopes.'), h('p', {}, 'Confirm the event’s policy on phones and written notes before play.')),
-    h('article', { class: 'p-card' }, h('h2', {}, 'My clubs'), h('table', {}, h('tr', {}, ['Club', 'Carry', 'Total', 'Miss'].map(t => h('th', {}, t))), data.clubs.filter(c => c.active && c.id !== 'pt').map(c => h('tr', {}, [c.name, c.carry ?? '____', c.total ?? '____', c.miss || '____'].map(v => h('td', {}, String(v))))))),
-    ...playingHoles(data, s.nines).map((x, i) => h('article', { class: 'p-card' }, h('header', { class: 'split' }, h('h2', {}, `${i + 1}`, h('small', {}, ` ${nineName(x.nine)} ${x.number}`)), h('span', {}, `Par ${x.par ?? '__'} · ${x.yards[tee.id] ?? '____'} yds · Hcp ${x.handicap ?? '__'}`)),
-      h('div', { class: 'p-body' }, h('dl', {}, PLAN_FIELDS.map(([k, n]) => h('div', {}, h('dt', {}, n), h('dd', {}, x.plan[k] || ' '))), x.plan.carries.filter(c => !c.tee || c.tee === tee.id).map(c => h('div', {}, h('dt', {}, `Carry: ${c.label}`), h('dd', {}, String(c.yards ?? '____'))))), x.diagram.length > 0 && draw(x.diagram))))];
-  const sheets = []; for (let i = 0; i < cards.length; i += 4) sheets.push(h('div', { class: 'p-sheet' }, cards.slice(i, i + 4)));
-  return h('div', {}, h('div', { class: 'no-print' }, h('a', { class: 'back', href: '#/more' }, 'Back'), h('h1', {}, 'Pocket version'), h('p', {}, 'Prints today’s 18 plus your clubs on 5 letter sheets. Cut each sheet into four 4.25 × 5.5 inch cards. Set print scale to 100%.'), h('button', { class: 'primary big', onclick: () => print() }, 'Print')), h('div', { class: 'p-all' }, sheets));
+  const { data } = app, s = data.settings;
+  return h('div', {}, h('a', { class: 'back', href: '#/more' }, 'Back'), h('h1', {}, 'Pocket version'), h('p', { class: 'lead' }, `${s.nines.map(nineName).join(' + ')}, ${data.tees.find(t => t.id === s.tee).name}`),
+    h('p', {}, 'Makes a 5-page PDF with your clubs and one card per hole. In the share sheet, choose Print or Save to Files. Use letter paper at 100% and cut each page into four 4.25 × 5.5 inch cards.'),
+    h('button', { class: 'primary big', onclick: () => shareFile('valley-hill-pocket.pdf', pocketPdf(data), 'application/pdf') }, 'Create PDF'));
 }

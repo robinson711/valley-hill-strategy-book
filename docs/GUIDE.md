@@ -24,4 +24,4 @@
 
 **Older or Garmin rounds.** Tap More, Blank template, fill in one row per hole, then Import CSV. The app does not read Garmin files directly.
 
-**Print.** Tap More, Pocket version, Print. Use letter paper at 100% and cut each sheet into four cards.
+**Print.** Tap More, Pocket version, Create PDF. In the share sheet, choose Print or Save to Files. Use letter paper at 100% and cut each sheet into four cards.

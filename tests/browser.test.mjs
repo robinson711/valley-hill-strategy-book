@@ -90,7 +90,11 @@ test('pages fit the iPhone screen with large enough buttons', async () => {
     assert.deepEqual(r, { over: 0, small: [], font: 0 }, p); await shot('page' + p.replace(/\W+/g, '-'));
   }
 });
-test('pocket version prints on five sheets', async () => { await go('#/print'); await wait(100); const pdf = Buffer.from((await send('Page.printToPDF', { preferCSSPageSize: true, printBackground: true })).data, 'base64'); if (shots) writeFileSync(join(shots, 'pocket.pdf'), pdf); assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length, 5); });
+test('pocket version makes a five-page PDF, and long plans are never cut silently', async () => {
+  await go('#/print'); const file = await download('Create PDF', '.pdf'), pdf = readFileSync(file).toString('latin1'); if (shots) writeFileSync(join(shots, 'pocket.pdf'), readFileSync(file));
+  assert.equal((pdf.match(/\/Type \/Page /g) ?? []).length, 5); assert.match(pdf, /\(Left edge of the far bunker\)/); assert.doesNotMatch(pdf, /NaN|undefined|More in the app/);
+  const long = await js(`Promise.all([import(document.querySelector('script').src.replace('app.js', 'pdf.js')), import(document.querySelector('script').src.replace('app.js', 'model.js'))]).then(([p, m]) => { const d = m.blankData(); for (const k of ['target', 'avoid', 'greenNotes']) d.holes[0].plan[k] = 'long words here '.repeat(125); return new TextDecoder('latin1').decode(p.pocketPdf(d)).includes('More in the app'); })`); assert.equal(long, true);
+});
 test('app opens and saves with no network', async () => {
   await go('#/'); await until(`navigator.serviceWorker.ready.then(r => !!r.active && !!navigator.serviceWorker.controller)`, 'offline copy ready');
   if (server) { server.closeAllConnections(); await new Promise(r => server.close(r)); server = null; } else await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
